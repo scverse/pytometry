@@ -111,7 +111,9 @@ def compensate(
     key
         Key where result vector is added to the adata.var.
     comp_matrix
-        A custom compensation matrix. Please note that by default we use the spillover matrix directly for numeric stability.
+        A custom compensation matrix. By default, the spillover matrix of the FCS file (keyword `$SPILLOVER` or `$SPILL`
+        in `adata.uns["fcs"]["text"]`) is used. Please note that we use the spillover matrix directly for numeric
+        stability.
     matrix_type
         Whether to use a spillover matrix (default) or a compensation matrix. Only considered for custom compensation
         matrices. Usually, custom compensation matrices are the inverse of the spillover matrix. If you want to use
@@ -134,10 +136,10 @@ def compensate(
         else:
             raise KeyError(f"Expected 'spillover' or 'compensation' as `matrix_type`, but got '{matrix_type}'.")
         # To Do: add checks that this input is correct
-    elif adata.uns["meta"]["spill"] is not None:
-        compens = adata.uns["meta"]["spill"]
+    elif (spillover := _get_spillover(adata)) is not None:
+        compens = spillover
     else:
-        raise KeyError(f"Did not find .uns['meta']['spill'] nor '{comp_matrix}'.")
+        raise KeyError("Did not find a spillover matrix in .uns['fcs']['text'] and no `comp_matrix` was given.")
 
     # save original data as layer
     if "original" not in adata.layers:
@@ -249,6 +251,36 @@ def split_signal(
     adata._inplace_subset_var(indx)
 
     return None if inplace else adata
+
+
+def _parse_spillover(value: str) -> pd.DataFrame:
+    """Parse a spillover matrix keyword (`$SPILLOVER` or `$SPILL`) in the format `n,name_1,...,name_n,s_11,...,s_nn`."""
+    parts = [part.strip() for part in value.split(",")]
+    n = int(parts[0])
+    if len(parts) != 1 + n + n * n:
+        raise ValueError(f"Spillover matrix with {n} channels must have {1 + n + n * n} values, got {len(parts)}.")
+    names = parts[1 : n + 1]
+    values = np.asarray(parts[n + 1 :], dtype=float).reshape(n, n)
+    return pd.DataFrame(values, index=names, columns=names)
+
+
+def _get_spillover(adata: AnnData) -> pd.DataFrame | None:
+    """Spillover matrix of the FCS file, with rows and columns labelled by `adata.var_names` where possible.
+
+    The spillover keyword of the FCS file refers to the channel names (`$PnN`). `pytometry.io.read_fcs` stores them in
+    `adata.var["channel"]`, while `adata.var_names` may hold the marker names.
+    """
+    text = adata.uns.get("fcs", {}).get("text", {})
+    for keyword in ("spillover", "spill"):
+        if text.get(keyword):
+            spillover = _parse_spillover(text[keyword])
+            if "channel" in adata.var.columns:
+                mapper = dict(zip(adata.var["channel"], adata.var_names, strict=True))
+                spillover = spillover.rename(index=mapper, columns=mapper)
+            return spillover
+    # AnnData objects read with readfcs (pytometry<0.2)
+    meta = adata.uns.get("meta", {})
+    return meta.get("spill") if isinstance(meta, dict) else None
 
 
 # create test compensation matrix

@@ -1,29 +1,19 @@
-import functools
-import os
+from pathlib import Path
+from urllib.request import urlretrieve
 
 import pytest
-import readfcs
+
+# FCS file with T cell panel from Oetjen et al. 2018 (https://insight.jci.org/articles/view/124928), with a spillover
+# matrix. Original file name: 2-13-17 T cell Panel_T_E_G05_004.fcs, from http://flowrepository.org/id/FR-FCM-ZYQ9
+OETJEN18_T1_URL = "https://lamindb-dev-datasets.s3.amazonaws.com/.lamindb/DBNEczSgBui0bbzBXMGH.fcs"
 
 
-@pytest.fixture(scope="session", autouse=True)
-def download_example_data_once(tmp_path_factory):
-    """Make readfcs' example dataset download once per test process, into a directory of its own.
+@pytest.fixture(scope="session")
+def oetjen18_t1(tmp_path_factory) -> Path:
+    """Path of the example dataset, downloaded once per test process into a directory of its own.
 
-    readfcs downloads it into the working directory under a fixed name on every call, so pytest-xdist workers would
-    overwrite each other's copy while reading it.
+    Each pytest-xdist worker downloads its own copy, so workers do not overwrite each other's copy while reading it.
     """
-    directory = tmp_path_factory.mktemp("data")
-    download = readfcs.datasets.Oetjen18_t1
-
-    @functools.cache
-    def oetjen18_t1() -> str:
-        cwd = os.getcwd()
-        os.chdir(directory)
-        try:
-            return str(directory / download())
-        finally:
-            os.chdir(cwd)
-
-    with pytest.MonkeyPatch.context() as monkeypatch:
-        monkeypatch.setattr(readfcs.datasets, "Oetjen18_t1", oetjen18_t1)
-        yield
+    path = tmp_path_factory.mktemp("data") / "oetjen18_t1.fcs"
+    urlretrieve(OETJEN18_T1_URL, path)
+    return path

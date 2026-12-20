@@ -16,7 +16,9 @@ import pytometry as pt
    :toctree: generated
 
    io.read_fcs
-   io.read_and_merge
+   io.read_fcs_batch
+   io.write_fcs
+   io.write_fcs_batch
 ```
 
 ## Preprocessing (`pp`)
