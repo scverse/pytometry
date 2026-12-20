@@ -25,6 +25,7 @@ classifiers = [
 ]
 dependencies = [
   "anndata>=0.10.8",
+  "anndata-fcs>=0.3.1",
   # TODO: consensusclustering>=0.2.5 once burtonrj/consensusclustering#9 (resamples of small grids) is released
   "consensusclustering @ git+https://github.com/maltekuehl/consensusclustering@fix/small-resamples",
   # TODO: fastersom>=0.6 once dschaub95/fastersom#18 and #21 are released
@@ -35,7 +36,6 @@ dependencies = [
   "networkx>=3.2",
   "numpy>=2",
   "pandas>=2.2.2",
-  "readfcs>=2.1.1",
   "scikit-learn>=1.4.2",
   "scipy>=1.13",
   "seaborn>=0.13",

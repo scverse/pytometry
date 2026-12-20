@@ -1,46 +1,24 @@
 import anndata
 import numpy
 import pandas
-import readfcs
+import pytest
 from flowutils import transforms
 
 from pytometry.io import read_fcs
-from pytometry.pp import _dummy_spillover, compensate, create_comp_mat
+from pytometry.pp import _dummy_spillover, _get_spillover, compensate, create_comp_mat
 from pytometry.tl import normalize_arcsinh, normalize_autologicle, normalize_biexp, normalize_logicle
 
 
-# test read function
-def test_read_fcs():
-    path_data = readfcs.datasets.Oetjen18_t1()
-    adata = read_fcs(path_data, reindex=True)
-    assert isinstance(adata, anndata._core.anndata.AnnData)
-
-
-# test reindex false
-def test_read_fcs2():
-    path_data = readfcs.datasets.Oetjen18_t1()
-    adata = read_fcs(path_data, reindex=False)
-    assert isinstance(adata, anndata._core.anndata.AnnData)
-
-
-# test read function with ignore_offset_error=True
-# TODO: find available FCS file with offset error
-def test_read_fcs_with_offset_error():
-    path_data = readfcs.datasets.Oetjen18_t1()
-    adata = read_fcs(path_data, reindex=True, ignore_offset_error=True)
-    assert isinstance(adata, anndata._core.anndata.AnnData)
-
-
 # test compensate
-def test_compensate():
-    path_data = readfcs.datasets.Oetjen18_t1()
+def test_compensate(oetjen18_t1):
+    path_data = oetjen18_t1
     adata = read_fcs(path_data)
     compensate(adata)
     assert isinstance(adata, anndata._core.anndata.AnnData)
 
 
-def test_compensate_inplace():
-    path_data = readfcs.datasets.Oetjen18_t1()
+def test_compensate_inplace(oetjen18_t1):
+    path_data = oetjen18_t1
     adata = read_fcs(path_data)
     adata2 = compensate(adata, inplace=False)
     assert isinstance(adata2, anndata._core.anndata.AnnData)
@@ -61,57 +39,55 @@ def test_create_comp_mat():
 
 
 # test custom dummy compensation
-def test_compensate2():
-    path_data = readfcs.datasets.Oetjen18_t1()
+def test_compensate2(oetjen18_t1):
+    path_data = oetjen18_t1
     adata = read_fcs(path_data)
     # use extra compensation matrix
-    spillmat = _dummy_spillover(
-        n_rows=adata.uns["meta"]["spill"].shape[0],
-        row_names=adata.uns["meta"]["spill"].index,
-    )
+    spillover = _get_spillover(adata)
+    spillmat = _dummy_spillover(n_rows=spillover.shape[0], row_names=spillover.index)
     adata2 = compensate(adata, comp_matrix=spillmat, matrix_type="spillover", inplace=False)
     assert adata2.X.sum() != adata.X.sum()
 
 
 # test return types for normalization
-def test_normalize_arcsinh():
-    path_data = readfcs.datasets.Oetjen18_t1()
+def test_normalize_arcsinh(oetjen18_t1):
+    path_data = oetjen18_t1
     adata = read_fcs(path_data)
     normalize_arcsinh(adata, cofactor=1, inplace=True)
     assert isinstance(adata, anndata._core.anndata.AnnData)
 
 
-def test_normalize_arcsinh2():
-    path_data = readfcs.datasets.Oetjen18_t1()
+def test_normalize_arcsinh2(oetjen18_t1):
+    path_data = oetjen18_t1
     adata = read_fcs(path_data)
     adata2 = normalize_arcsinh(adata, cofactor=1, inplace=False)
     assert isinstance(adata2, anndata._core.anndata.AnnData)
 
 
-def test_normalize_arcsinh3():
-    path_data = readfcs.datasets.Oetjen18_t1()
+def test_normalize_arcsinh3(oetjen18_t1):
+    path_data = oetjen18_t1
     adata = read_fcs(path_data)
     cofactor = pandas.Series(numpy.repeat(1, adata.n_vars), index=adata.var_names)
     adata2 = normalize_arcsinh(adata, cofactor=cofactor, inplace=False)
     assert isinstance(adata2, anndata._core.anndata.AnnData)
 
 
-def test_normalize_biexp():
-    path_data = readfcs.datasets.Oetjen18_t1()
+def test_normalize_biexp(oetjen18_t1):
+    path_data = oetjen18_t1
     adata = read_fcs(path_data)
     normalize_biexp(adata, inplace=True)
     assert isinstance(adata, anndata._core.anndata.AnnData)
 
 
-def test_normalize_biexp2():
-    path_data = readfcs.datasets.Oetjen18_t1()
+def test_normalize_biexp2(oetjen18_t1):
+    path_data = oetjen18_t1
     adata = read_fcs(path_data)
     adata2 = normalize_biexp(adata, inplace=False)
     assert isinstance(adata2, anndata._core.anndata.AnnData)
 
 
-def test_normalize_biexp3():
-    path_data = readfcs.datasets.Oetjen18_t1()
+def test_normalize_biexp3(oetjen18_t1):
+    path_data = oetjen18_t1
     adata = read_fcs(path_data)
     params = {
         name: pandas.Series(numpy.repeat(value, adata.n_vars), index=adata.var_names)
@@ -121,22 +97,22 @@ def test_normalize_biexp3():
     assert isinstance(adata2, anndata._core.anndata.AnnData)
 
 
-def test_normalize_logicle():
-    path_data = readfcs.datasets.Oetjen18_t1()
+def test_normalize_logicle(oetjen18_t1):
+    path_data = oetjen18_t1
     adata = read_fcs(path_data)
     normalize_logicle(adata, inplace=True)
     assert isinstance(adata, anndata._core.anndata.AnnData)
 
 
-def test_normalize_logicle2():
-    path_data = readfcs.datasets.Oetjen18_t1()
+def test_normalize_logicle2(oetjen18_t1):
+    path_data = oetjen18_t1
     adata = read_fcs(path_data)
     adata2 = normalize_logicle(adata, inplace=False)
     assert isinstance(adata2, anndata._core.anndata.AnnData)
 
 
-def test_autologicle_param_override():
-    path_data = readfcs.datasets.Oetjen18_t1()
+def test_autologicle_param_override(oetjen18_t1):
+    path_data = oetjen18_t1
     adata = read_fcs(path_data)
     channel_indices = list(range(adata.n_vars))
     params = {
@@ -151,8 +127,8 @@ def test_autologicle_param_override():
     assert (result1 == result2).all()
 
 
-def test_return_params():
-    path_data = readfcs.datasets.Oetjen18_t1()
+def test_return_params(oetjen18_t1):
+    path_data = oetjen18_t1
     adata = read_fcs(path_data)
     # case 1: non-mutative, return params
     adata2, params_list = normalize_autologicle(adata, inplace=False, return_params=True)
@@ -172,3 +148,28 @@ def test_return_params():
     result = normalize_autologicle(adata, inplace=True, return_params=False)
     assert (adata.X == adata2.X).all()  # check if inplace=True works
     assert result is None
+
+
+def test_compensate_reindex(oetjen18_t1):
+    # the spillover matrix refers to channel names, which are not the var_names with reindex=True
+    adata = read_fcs(oetjen18_t1, reindex=True)
+    adata_channels = read_fcs(oetjen18_t1, reindex=False)
+    compensate(adata)
+    compensate(adata_channels)
+    numpy.testing.assert_array_equal(adata.X, adata_channels.X)
+    # only the channels of the spillover matrix are compensated
+    changed = ~(adata.X == adata.layers["original"]).all(axis=0)
+    assert adata.var_names[changed].tolist() == _get_spillover(adata).index.tolist()
+
+
+def test_compensate_legacy_spillover(oetjen18_t1):
+    # AnnData objects read with readfcs store the parsed spillover matrix in uns["meta"]["spill"]
+    adata = read_fcs(oetjen18_t1)
+    expected = compensate(adata, inplace=False)
+    spillover = _get_spillover(adata)
+    del adata.uns["fcs"]
+    adata.uns["meta"] = {"spill": spillover}
+    numpy.testing.assert_array_equal(compensate(adata, inplace=False).X, expected.X)
+    del adata.uns["meta"]
+    with pytest.raises(KeyError, match="spillover"):
+        compensate(adata)
